@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Secure Notes — Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-icon"><i class="ti ti-lock"></i></div>
+      <div>
+        <div class="logo-text">Secure Notes</div>
+        <div class="logo-sub">ENCRYPTED · PRIVATE</div>
+      </div>
+    </div>
+
+    <div class="tab-row">
+      <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">login</button>
+      <button class="tab-btn inactive" id="tab-register" onclick="switchTab('register')">register</button>
+    </div>
+
+    <div id="form-login">
+      <div class="field">
+        <label>USERNAME</label>
+        <div class="field-inner">
+          <i class="ti ti-user"></i>
+          <input type="text" id="login-username" placeholder="enter username" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field">
+        <label>PASSWORD</label>
+        <div class="field-inner">
+          <i class="ti ti-lock"></i>
+          <input type="password" id="login-password" placeholder="••••••••" />
+          <button class="eye-btn" onclick="togglePass('login-password', this)">
+            <i class="ti ti-eye"></i>
+          </button>
+        </div>
+      </div>
+      <button class="submit-btn" onclick="doLogin()">sign in</button>
+    </div>
+
+    <div id="form-register" style="display:none;">
+      <div class="field">
+        <label>USERNAME</label>
+        <div class="field-inner">
+          <i class="ti ti-user"></i>
+          <input type="text" id="reg-username" placeholder="choose username" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field">
+        <label>PASSWORD</label>
+        <div class="field-inner">
+          <i class="ti ti-lock"></i>
+          <input type="password" id="reg-password" placeholder="••••••••" />
+          <button class="eye-btn" onclick="togglePass('reg-password', this)">
+            <i class="ti ti-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div class="field">
+        <label>CONFIRM PASSWORD</label>
+        <div class="field-inner">
+          <i class="ti ti-lock-check"></i>
+          <input type="password" id="reg-confirm" placeholder="••••••••" />
+        </div>
+      </div>
+      <button class="submit-btn" onclick="doRegister()">create account</button>
+    </div>
+
+    <div class="status-msg" id="status-msg"></div>
+  </div>
+
+  <script src="Note.js"></script>
+</body>
+</html>	

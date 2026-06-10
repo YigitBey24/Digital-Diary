@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Notu Düzenle</title>
+    <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+<h1>Notu Düzenle</h1>
+
+<input type="text" id="title" placeholder="Başlık" />
+<textarea id="content" placeholder="İçerik"></textarea>
+
+<div class="butonlar">
+    <button class="btn" onclick="updateNote()"><span>Güncelle</span></button>
+    <button class="btn" onclick="window.history.back()"><span>← Geri Dön</span></button>
+</div>
+
+<script>
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        alert("Oturum bulunamadı, lütfen giriş yapın.");
+        window.location.href = "login.html";
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("id");
+
+    document.getElementById("title").value = params.get("title");
+    document.getElementById("content").value = params.get("content");
+
+    async function updateNote() {
+        const title = document.getElementById("title").value;
+        const content = document.getElementById("content").value;
+
+        if (!title || !content) {
+            alert("Lütfen başlık ve içerik girin!");
+            return;
+        }
+
+        const response = await fetch(`/notes/${id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({ title, content })
+        });
+
+        if (response.ok) {
+            alert("Not güncellendi!");
+            window.history.back();
+        } else {
+            alert("Hata oluştu! Kod: " + response.status);
+        }
+    }
+</script>
+
+</body>
+</html>

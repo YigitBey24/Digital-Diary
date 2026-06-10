@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Dosya Yönetimi</title>
+    <script>
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.setAttribute('data-theme', 'light');
+        }
+    </script>
+    <link rel="stylesheet" href="Style.css">
+    <style>
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+            background: var(--bg2);
+            padding: 10px 20px;
+            border-radius: 8px;
+            min-width: 300px;
+        }
+        .file-name { flex: 1; color: var(--text); }
+        .file-type { font-size: 0.8em; color: var(--label-color); }
+        #fileInfo { color: var(--label-color); font-size: 0.95em; margin: 10px 0; }
+        #message { margin-top: 10px; font-size: 0.95em; }
+        #filesList { margin-top: 20px; width: 100%; max-width: 700px; }
+        .files-title { color: var(--text); margin-bottom: 10px; font-size: 1.1em; }
+
+        .thumbnail {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 1px solid #555;
+            transition: transform 0.2s;
+        }
+        .thumbnail:hover { transform: scale(1.1); }
+
+        .lightbox {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+        }
+        .lightbox.active { display: flex; }
+        .lightbox img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        }
+        .lightbox-close {
+            position: absolute;
+            top: 20px; right: 30px;
+            font-size: 36px;
+            color: #fff;
+            cursor: pointer;
+            background: none;
+            border: none;
+            line-height: 1;
+        }
+
+        .file-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--bg4);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: var(--label-color);
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Dosya Yükleme</h1>
+
+<div class="butonlar" style="flex-direction: column; align-items: center;">
+    <input type="file" id="fileInput" style="display: none;" onchange="handleFileSelect(event)">
+
+    <button class="btn" onclick="triggerFileSelect()">
+        <span>Bir Dosya Seçin</span>
+    </button>
+
+    <div id="fileInfo">Henüz bir dosya seçilmedi.</div>
+
+    <button class="btn" onclick="uploadSelectedFile()">
+        <span>Buraya Yükle</span>
+    </button>
+
+    <p id="message"></p>
+</div>
+
+<div id="filesList"></div>
+
+<div class="butonlar" style="margin-top: 30px;">
+    <button class="btn" onclick="window.location.href='index.html'"><span>← Ana Sayfa</span></button>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <button class="lightbox-close" onclick="closeLightbox()">×</button>
+    <img id="lightboxImg" src="" alt="Önizleme">
+</div>
+
+<script src="Note.js"></script>
+<script>
+    if (!localStorage.getItem('isLoggedIn')) {
+        window.location.replace('login.html');
+    }
+
+    let selectedFile = null;
+    const token = localStorage.getItem('token');
+    let objectUrls = [];
+
+    function triggerFileSelect() {
+        document.getElementById('fileInput').click();
+    }
+
+    function handleFileSelect(event) {
+        selectedFile = event.target.files[0];
+        if (selectedFile) {
+            document.getElementById('fileInfo').textContent =
+                'Seçilen Dosya: ' + selectedFile.name + ' (' + formatSize(selectedFile.size) + ')';
+        }
+    }
+
+    function formatSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1048576) return Math.round(bytes / 1024) + ' KB';
+        return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    function isImage(fileType) { return fileType && fileType.startsWith('image/'); }
+    function getExt(fileName) { return fileName.split('.').pop().toUpperCase(); }
+
+    function openLightbox(url) {
+        document.getElementById('lightboxImg').src = url;
+        document.getElementById('lightbox').classList.add('active');
+    }
+
+    function closeLightbox() {
+        document.getElementById('lightbox').classList.remove('active');
+        document.getElementById('lightboxImg').src = '';
+    }
+
+    function clearObjectUrls() {
+        objectUrls.forEach(url => URL.revokeObjectURL(url));
+        objectUrls = [];
+    }
+
+    async function fetchFileAsBlob(fileId) {
+        try {
+            const res = await fetch('/files/download/' + fileId, {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) throw new Error('Dosya verisi alınamadı');
+            const blob = await res.blob();
+            const secureUrl = URL.createObjectURL(blob);
+            objectUrls.push(secureUrl);
+            return secureUrl;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    async function downloadFileSecurely(fileId, fileName) {
+        const secureUrl = await fetchFileAsBlob(fileId);
+        if (secureUrl) {
+            const a = document.createElement('a');
+            a.href = secureUrl;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        } else {
+            alert('Dosya indirilemedi!');
+        }
+    }
+
+    async function uploadSelectedFile() {
+        if (!selectedFile) { showMessage('Lütfen önce bir dosya seçin!', 'error'); return; }
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        try {
+            const res = await fetch('/files/upload', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token },
+                body: formData
+            });
+            if (res.ok) {
+                showMessage('Dosya başarıyla yüklendi!', 'success');
+                selectedFile = null;
+                document.getElementById('fileInfo').textContent = 'Henüz bir dosya seçilmedi.';
+                document.getElementById('fileInput').value = '';
+                loadFiles();
+            } else {
+                showMessage('Yükleme başarısız! Kod: ' + res.status, 'error');
+            }
+        } catch (e) {
+            showMessage('Sunucuya ulaşılamıyor!', 'error');
+        }
+    }
+
+    async function loadFiles() {
+        try {
+            clearObjectUrls();
+            const res = await fetch('/files', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (!res.ok) { showMessage('Dosyalar getirilemedi! Kod: ' + res.status, 'error'); return; }
+
+            const files = await res.json();
+            const list = document.getElementById('filesList');
+            list.innerHTML = '';
+
+            if (files.length === 0) {
+                list.innerHTML = '<p style="color:var(--label-color); text-align:center; margin-top:20px;">Henüz dosya yüklenmedi.</p>';
+                return;
+            }
+
+            const title = document.createElement('p');
+            title.className = 'files-title';
+            title.textContent = 'Yüklenen Dosyalar (' + files.length + ')';
+            list.appendChild(title);
+
+            for (const file of files) {
+                const div = document.createElement('div');
+                div.className = 'file-item';
+
+                const secureUrl = await fetchFileAsBlob(file.id);
+
+                if (isImage(file.fileType) && secureUrl) {
+                    const img = document.createElement('img');
+                    img.className = 'thumbnail';
+                    img.src = secureUrl;
+                    img.alt = file.fileName;
+                    img.title = 'Büyütmek için tıkla';
+                    img.onclick = () => openLightbox(secureUrl);
+                    div.appendChild(img);
+                } else {
+                    const iconDiv = document.createElement('div');
+                    iconDiv.className = 'file-icon';
+                    iconDiv.textContent = getExt(file.fileName);
+                    div.appendChild(iconDiv);
+                }
+
+                const info = document.createElement('div');
+                info.className = 'file-name';
+                info.innerHTML = '<strong>' + file.fileName + '</strong><br><span class="file-type">' + file.fileType + '</span>';
+
+                const downloadBtn = document.createElement('button');
+                downloadBtn.className = 'btn';
+                downloadBtn.innerHTML = '<span>İndir</span>';
+                downloadBtn.onclick = () => downloadFileSecurely(file.id, file.fileName);
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'btn';
+                deleteBtn.innerHTML = '<span>Sil</span>';
+                deleteBtn.onclick = () => deleteFile(file.id);
+
+                div.appendChild(info);
+                div.appendChild(downloadBtn);
+                div.appendChild(deleteBtn);
+                list.appendChild(div);
+            }
+        } catch (e) {
+            showMessage('Dosyalar yüklenemedi!', 'error');
+        }
+    }
+
+    async function deleteFile(id) {
+        if (!confirm('Bu dosyayı silmek istediğinize emin misiniz?')) return;
+        try {
+            const res = await fetch('/files/' + id, {
+                method: 'DELETE',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.ok) { showMessage('Dosya silindi!', 'success'); loadFiles(); }
+            else { showMessage('Silme başarısız! Kod: ' + res.status, 'error'); }
+        } catch (e) {
+            showMessage('Sunucuya ulaşılamıyor!', 'error');
+        }
+    }
+
+    function showMessage(msg, type) {
+        const el = document.getElementById('message');
+        el.textContent = msg;
+        el.style.color = type === 'error' ? '#e24b4a' : '#0ce39a';
+    }
+
+    loadFiles();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Not Uygulaması</title>
+    <script>
+        if (!localStorage.getItem('isLoggedIn')) {
+            window.location.replace('login.html');
+        }
+        // Tema sayfaya gelmeden önce uygula (flash önleme)
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.setAttribute('data-theme', 'light');
+        }
+    </script>
+    <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+<header class="ust-menu">
+    <div class="menu-sol">
+        <button class="btn" onclick="addNote()"><span>Not Ekle</span></button>
+        <button class="btn" onclick="getNotes()"><span>Notlarım</span></button>
+        <button class="btn" onclick="window.location.href='files.html'"><span>Dosyalar</span></button>
+    </div>
+
+    <h1>Not Sistemi</h1>
+
+    <div class="menu-sag">
+        <button class="btn tema-btn" onclick="temaDegistir()" id="temaBtn"><span>☀️ Gündüz</span></button>
+        <button class="btn" onclick="cikis()"><span>Çıkış Yap</span></button>
+    </div>
+</header>
+
+<div class="ana-icerik">
+    <p>İşlem yapmak için yukarıdaki paneli kullanabilirsiniz.</p>
+</div>
+
+<script src="Note.js"></script>
+<script>
+    function temaDegistir() {
+        const html = document.documentElement;
+        const current = html.getAttribute('data-theme');
+        if (current === 'light') {
+            html.removeAttribute('data-theme');
+            localStorage.setItem('theme', 'dark');
+            document.getElementById('temaBtn').innerHTML = '<span>☀️ Gündüz</span>';
+        } else {
+            html.setAttribute('data-theme', 'light');
+            localStorage.setItem('theme', 'light');
+            document.getElementById('temaBtn').innerHTML = '<span>🌙 Gece</span>';
+        }
+    }
+
+    // Sayfa açılınca butonu güncelle
+    window.addEventListener('DOMContentLoaded', () => {
+        if (localStorage.getItem('theme') === 'light') {
+            document.getElementById('temaBtn').innerHTML = '<span>🌙 Gece</span>';
+        }
+    });
+</script>
+
+</body>
+</html>
